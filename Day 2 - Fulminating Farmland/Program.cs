@@ -4,64 +4,77 @@ class Program
 {
     static async Task Main(string[] args)
     {
-
         var programs = await File.ReadAllLinesAsync("input.txt");
+        var waypoints = string.Join(string.Empty, Enumerable.Repeat("roygbv", 2000));
 
         foreach (var program in programs)
         {
-            var waypoints = GetWaypoints(program.Length).ToList();
-            Console.WriteLine($"Waypoints: {string.Join("", waypoints)}, Program: {program}");
+            Console.WriteLine($"Program: {program}");
 
-            var distance = ExecuteProgram(program, waypoints);
+            var distance1 = ExecuteProgram1(program, waypoints);
+            var distance2 = ExecuteProgram2(program, waypoints);
 
-            Console.WriteLine($"Distance: {distance}");
+            Console.WriteLine($"Distance1: {distance1}");
+            Console.WriteLine($"Distance2: {distance2}");
         }
     }
 
-    private static int ExecuteProgram(string program, IEnumerable<char> waypoints)
+    private static int ExecuteProgram1(string program, string waypoints)
     {
         if (program.Length == 0)
         {
             return 0;
         }
 
-        using var enumerator = waypoints.GetEnumerator();
-        if (!enumerator.MoveNext())
+        var i = 0;
+        var position = 0;
+
+        while (i < program.Length)
+        {
+            position += GetDistance(waypoints[position], program[i++]);
+        }
+
+        return position;
+    }
+
+    private static int ExecuteProgram2(string program, string waypoints)
+    {
+        if (program.Length == 0)
         {
             return 0;
         }
 
-        var distance = 0;
-        var i = 0;
+        var position = 0;
 
-        while (i < program.Length)
+        var programStack = new Stack<char>(program);
+        while (programStack.Count > 0)
         {
-            var instruction = program[i++];
-            while(enumerator.MoveNext())
-            {
-                distance++;
-                if (enumerator.Current == instruction)
-                {
-                    break;
-                }
-            }
+            programStack = new Stack<char>(programStack.OrderBy(p => GetDistance(waypoints[position], p)));
+            var instruction = programStack.Pop();
+
+            position += GetDistance(waypoints[position], instruction);
         }
 
-        return distance;
+        return position;
     }
 
-    private static IEnumerable<char> GetWaypoints(int length)
+    private static int GetDistance(char currentWaypoint, char instruction)
     {
-        var i = 0;
-        while (i < length)
+        const string line = "roygbv";
+        if (currentWaypoint == instruction)
         {
-            yield return 'r';
-            yield return 'o';
-            yield return 'y';
-            yield return 'g';
-            yield return 'b';
-            yield return 'v';
-            i++;
+            return line.Length;
         }
+
+        var instructionIndex = line.IndexOf(instruction);
+        var waypointIndex = line.IndexOf(currentWaypoint);
+
+        var result = instructionIndex - waypointIndex;
+        if (result < 0)
+        {
+            result += line.Length;
+        }
+
+        return result;
     }
 }
